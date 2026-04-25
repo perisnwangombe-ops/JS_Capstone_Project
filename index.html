@@ -6,11 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <title>Project Tracker</title>
-
-
-
-
-
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+    <style> @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .logo-font { font-family: 'Space Grotesk', sans-serif; }
+    </style>
 
 </head>
 
@@ -105,7 +106,7 @@
         <div id="add-project-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
             <div class="bg-zinc-900 rounded-3xl w-full max-w-md p-8">
                 <h3 class="text-2xl font-semibold mb-6">Create New Project</h3>
-                <input id="new-project-name" type="text" placeholder="Project name (e.g. WK5 Capstone)"
+                <input id="new-project-name" type="text" placeholder="Project name (e.g.Website Redesign)"
                     class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500 text-lg">
 
                 <div class="flex gap-x-4 mt-8">
@@ -153,7 +154,30 @@
             </div>
         </div>
 
+<!-- EDIT TASK MODAL -->
+<div id="edit-task-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center">
+  <div class="bg-zinc-900 p-6 rounded-xl w-96">
+    <h3 class="text-xl mb-4">Edit Task</h3>
 
+    <input id="edit-task-title"
+      class="w-full mb-3 p-2 rounded bg-zinc-800"
+      placeholder="Task title" />
+
+    <select id="edit-task-priority"
+      class="w-full mb-4 p-2 rounded bg-zinc-800">
+      <option>High</option>
+      <option>Medium</option>
+      <option>Low</option>
+    </select>
+
+    <div class="flex justify-end gap-3">
+      <button onclick="hideEditTaskModal()">Cancel</button>
+      <button onclick="saveEditedTask()" class="bg-emerald-600 px-4 py-2 rounded">
+        Save
+      </button>
+    </div>
+  </div>
+</div>
         <script src="script.js">   </script>
 </body>
 
