@@ -1,11 +1,6 @@
-
 let projects = []; // Stores all projects
-
 let currentProjectId = null;  // Currently selected project ID
-
 let currentFilter = "all";  // Current filter state
-
-
 let editingTaskId = null;  // Stores task being edited
 
 // Create a simple unique ID
@@ -59,6 +54,8 @@ function showEditTaskModal(task) {
 
   document.getElementById("edit-task-title").value = task.title;
   document.getElementById("edit-task-priority").value = task.priority;
+  // Fixed: Make sure due date is also loaded in edit modal
+  document.getElementById("edit-task-due").value = task.dueDate || "";
 
   document.getElementById("edit-task-modal").classList.remove("hidden");
 }
@@ -78,7 +75,6 @@ function isOverdue(task) {
   return new Date(task.dueDate) < new Date();
 }
 
-
 /* =======================
    PROGRESS CALCULATION
 ======================= */
@@ -89,9 +85,8 @@ function getProjectProgress(project) {
   return Math.round((completed / project.tasks.length) * 100);
 }
 
-
 /* =======================
-   RENDER PROJECTS
+   RENDER PROJECTS (UPDATED with Delete Button)
 ======================= */
 // Display projects in sidebar
 function renderProjects() {
@@ -101,26 +96,60 @@ function renderProjects() {
   projects.forEach(project => {
     const div = document.createElement("div");
 
-    div.className = "p-3 mb-2 bg-zinc-800 rounded cursor-pointer";
+    div.className = "p-3 mb-2 bg-zinc-800 rounded cursor-pointer group relative";
     if (project.id === currentProjectId) {
       div.classList.add("border", "border-emerald-500");
     }
 
     div.innerHTML = `
-      <strong>${project.name}</strong><br />
-      <small>${project.tasks.length} tasks • ${getProjectProgress(project)}%</small>
+      <div class="flex justify-between items-start">
+        <div onclick="selectProject('${project.id}')" class="flex-1">
+          <strong>${project.name}</strong><br />
+          <small class="text-zinc-400">${project.tasks.length} tasks • ${getProjectProgress(project)}%</small>
+        </div>
+        <button onclick="deleteProject('${project.id}'); event.stopImmediatePropagation();" 
+                class="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-500 transition-colors p-1">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
     `;
-
-    div.onclick = () => {
-      currentProjectId = project.id;
-      renderProjects();
-      renderTasks();
-    };
 
     list.appendChild(div);
   });
 }
 
+// Helper function to select project (cleaner than inline onclick)
+window.selectProject = function(projectId) {
+  currentProjectId = projectId;
+  renderProjects();
+  renderTasks();
+};
+
+/* =======================
+   DELETE PROJECT FUNCTION (NEW)
+======================= */
+function deleteProject(projectId) {
+  if (!confirm("Are you sure you want to delete this project and all its tasks?")) {
+    return;
+  }
+
+  // If we're deleting the currently selected project, clear selection
+  if (currentProjectId === projectId) {
+    currentProjectId = null;
+  }
+
+  // Remove the project
+  projects = projects.filter(p => p.id !== projectId);
+
+  saveProjects();
+  renderProjects();
+  renderTasks();
+
+  // If no projects left, show sample project again
+  if (projects.length === 0) {
+    initSampleProject();
+  }
+}
 
 /* =======================
    RENDER TASKS
@@ -137,12 +166,12 @@ function renderTasks() {
   container.innerHTML = "";
 
   if (!project || project.tasks.length === 0) {
-    container.innerHTML = "<p>No tasks available</p>";
+    container.innerHTML = "<p class='text-zinc-400 py-8 text-center'>No tasks available. Add some tasks to get started!</p>";
     updateProgressUI();
     return;
   }
 
- // Apply filter logic
+  // Apply filter logic
   let tasksToShow = project.tasks;
 
   if (currentFilter === "pending") {
@@ -163,20 +192,20 @@ function renderTasks() {
         : "bg-zinc-900");
 
     div.innerHTML = `
-      <div>
+      <div class="flex-1">
         <p class="${task.completed ? "line-through opacity-60" : ""}">
           ${task.title}
         </p>
         <small class="text-zinc-400">
-          Priority: ${task.priority}<br />
+          Priority: ${task.priority} • 
           Due: ${task.dueDate ? task.dueDate : "No due date"}
         </small>
       </div>
 
-      <div class="flex gap-2 items-center">
-        <input type="checkbox" ${task.completed ? "checked" : ""} />
-        <button class="text-blue-400">Edit</button>
-        <button class="text-red-400">✖</button>
+      <div class="flex gap-3 items-center">
+        <input type="checkbox" ${task.completed ? "checked" : ""} class="w-5 h-5 accent-emerald-500" />
+        <button class="text-blue-400 hover:text-blue-500 transition-colors">Edit</button>
+        <button class="text-red-400 hover:text-red-500 transition-colors">✖</button>
       </div>
     `;
 
@@ -195,10 +224,12 @@ function renderTasks() {
 
     // Delete task
     div.querySelector(".text-red-400").onclick = () => {
-      project.tasks = project.tasks.filter(t => t.id !== task.id);
-      saveProjects();
-      renderTasks();
-      renderProjects();
+      if (confirm("Delete this task?")) {
+        project.tasks = project.tasks.filter(t => t.id !== task.id);
+        saveProjects();
+        renderTasks();
+        renderProjects();
+      }
     };
 
     container.appendChild(div);
@@ -221,7 +252,6 @@ function updateProgressUI() {
     project ? project.tasks.length + " tasks" : "0 tasks";
 }
 
-
 /* =======================
    FILTERS
 ======================= */
@@ -230,7 +260,6 @@ function filterTasks(type) {
   currentFilter = type;
   renderTasks();
 }
-
 
 /* =======================
    PROJECT ACTIONS
@@ -261,7 +290,6 @@ function addNewProject() {
   renderProjects();
   renderTasks();
 }
-
 
 /* =======================
    TASK ACTIONS
@@ -294,7 +322,6 @@ function addNewTask() {
   renderProjects();
 }
 
-
 /* =======================
    EDIT TASK
 ======================= */
@@ -308,7 +335,7 @@ function saveEditedTask() {
 
   task.title = document.getElementById("edit-task-title").value.trim();
   task.priority = document.getElementById("edit-task-priority").value;
-  task.dueDate = document.getElementById("edit-task-due").value;
+  task.dueDate = document.getElementById("edit-task-due").value || null;
 
   saveProjects();
   hideEditTaskModal();
@@ -316,7 +343,18 @@ function saveEditedTask() {
   renderProjects();
 }
 
-
+/* =======================
+   SAMPLE PROJECT (Helper)
+======================= */
+function initSampleProject() {
+  projects.push({
+    id: createId("project"),
+    name: "Website Redesign",
+    tasks: []
+  });
+  currentProjectId = projects[0].id;
+  saveProjects();
+}
 
 /* =======================
    INITIALIZATION
@@ -326,15 +364,13 @@ function initApp() {
   loadProjects();
 
   if (projects.length === 0) {
-    projects.push({
-      id: createId("project"),
-      name: "Website Redesign",
-      tasks: []
-    });
-    saveProjects();
+    initSampleProject();
+  } else {
+    // If we have projects but none selected, select the first one
+    if (!currentProjectId && projects.length > 0) {
+      currentProjectId = projects[0].id;
+    }
   }
-
-  currentProjectId = projects[0].id;
 
   renderProjects();
   renderTasks();
